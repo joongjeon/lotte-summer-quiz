@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MD 입점 제안 관리 대시보드 — 롯데백화점</title>
+  <style>
+    /* ===== CSS 변수 ===== */
+    :root {
+      --color-bg: #f4f5f7;
+      --color-surface: #ffffff;
+      --color-primary: #c8102e;
+      --color-primary-light: #fdeaed;
+      --color-text: #1a1a1a;
+      --color-text-secondary: #666666;
+      --color-border: #e0e0e0;
+      --color-status-접수: #3b82f6;
+      --color-status-검토중: #f59e0b;
+      --color-status-1차승인: #10b981;
+      --color-status-반려: #ef4444;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(0,0,0,0.08);
+      --shadow-hover: 0 4px 16px rgba(0,0,0,0.12);
+    }
+
+    /* ===== 리셋 & 기본 ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--color-bg);
+      color: var(--color-text);
+      line-height: 1.6;
+    }
+
+    /* ===== 헤더 ===== */
+    .header {
+      background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 12px; }
+    .header-left .logo {
+      width: 36px; height: 36px; background: var(--color-primary);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 800; font-size: 16px;
+    }
+    .header-left h1 { font-size: 18px; font-weight: 700; }
+    .header-left h1 span { color: var(--color-primary); }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    /* ===== 버튼 공통 ===== */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px; border: 1px solid var(--color-border);
+      background: var(--color-surface); color: var(--color-text);
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .btn:hover { background: var(--color-bg); }
+    .btn-primary {
+      background: var(--color-primary); color: #fff; border-color: var(--color-primary);
+    }
+    .btn-primary:hover { background: #a50d24; }
+
+    /* ===== 통계 바 ===== */
+    .stats-bar {
+      display: flex; gap: 12px; padding: 16px 32px; flex-wrap: wrap;
+    }
+    .stat-card {
+      background: var(--color-surface); border-radius: var(--radius);
+      padding: 16px 24px; flex: 1; min-width: 140px;
+      box-shadow: var(--shadow); text-align: center;
+    }
+    .stat-card .stat-number { font-size: 28px; font-weight: 800; }
+    .stat-card .stat-label { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+    .stat-card[data-status="접수"] .stat-number { color: var(--color-status-접수); }
+    .stat-card[data-status="검토중"] .stat-number { color: var(--color-status-검토중); }
+    .stat-card[data-status="1차승인"] .stat-number { color: var(--color-status-1차승인); }
+    .stat-card[data-status="반려"] .stat-number { color: var(--color-status-반려); }
+
+    /* ===== 필터 탭 ===== */
+    .filter-bar {
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 32px 16px; flex-wrap: wrap;
+    }
+    .filter-tab {
+      padding: 6px 16px; border-radius: 20px; border: 1px solid var(--color-border);
+      background: var(--color-surface); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; color: var(--color-text-secondary);
+    }
+    .filter-tab:hover { border-color: var(--color-primary); color: var(--color-primary); }
+    .filter-tab.active {
+      background: var(--color-primary); color: #fff; border-color: var(--color-primary);
+    }
+    .search-box {
+      margin-left: auto; padding: 6px 14px; border-radius: 20px;
+      border: 1px solid var(--color-border); font-size: 13px; width: 220px;
+      outline: none; transition: border-color 0.15s;
+    }
+    .search-box:focus { border-color: var(--color-primary); }
+
+    /* ===== 카드 그리드 ===== */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 16px; padding: 0 32px 32px;
+    }
+    .card {
+      background: var(--color-surface); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 20px; cursor: pointer;
+      transition: all 0.2s; border: 2px solid transparent;
+    }
+    .card:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); }
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .card-brand { font-size: 17px; font-weight: 700; }
+    .card-id { font-size: 11px; color: var(--color-text-secondary); }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 12px;
+      font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap;
+    }
+    .badge-접수 { background: var(--color-status-접수); }
+    .badge-검토중 { background: var(--color-status-검토중); }
+    .badge-1차승인 { background: var(--color-status-1차승인); }
+    .badge-반려 { background: var(--color-status-반려); }
+    .card-meta { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--color-text-secondary); }
+    .card-meta .meta-row { display: flex; gap: 6px; }
+    .card-meta .meta-label { font-weight: 600; color: var(--color-text); min-width: 70px; }
+    .card-keywords {
+      display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px;
+    }
+    .keyword-tag {
+      background: var(--color-bg); padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; color: var(--color-text-secondary);
+    }
+
+    /* ===== 모달 ===== */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 200; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--color-surface); border-radius: 16px;
+      width: 90%; max-width: 600px; max-height: 85vh; overflow-y: auto;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2); padding: 28px;
+    }
+    .modal-close {
+      float: right; background: none; border: none; font-size: 22px;
+      cursor: pointer; color: var(--color-text-secondary); line-height: 1;
+    }
+    .modal-close:hover { color: var(--color-text); }
+    .modal h2 { font-size: 20px; font-weight: 700; margin-bottom: 20px; }
+    .modal-field { margin-bottom: 16px; }
+    .modal-field label {
+      display: block; font-size: 12px; font-weight: 700;
+      color: var(--color-text-secondary); margin-bottom: 4px; text-transform: uppercase;
+    }
+    .modal-field .value { font-size: 14px; line-height: 1.6; }
+    .modal-field select, .modal-field input {
+      width: 100%; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid var(--color-border); font-size: 14px; outline: none;
+    }
+    .modal-field select:focus, .modal-field input:focus { border-color: var(--color-primary); }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+    /* ===== 빈 상태 ===== */
+    .empty-state {
+      text-align: center; padding: 60px 20px; color: var(--color-text-secondary);
+    }
+    .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+    /* ===== 숨김 파일 입력 ===== */
+    #csvInput { display: none; }
+
+    /* ===== 차트 대시보드 ===== */
+    .chart-dashboard {
+      padding: 0 32px 16px;
+    }
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .chart-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .chart-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .chart-wrapper {
+      background: var(--color-surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    /* ===== 담당팀 추천 ===== */
+    .recommend-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--color-primary-light);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .recommend-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--color-text);
+    }
+    .recommend-team {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--color-primary);
+    }
+    .recommend-score {
+      font-size: 12px;
+      color: var(--color-text-secondary);
+    }
+    .btn-recommend-apply {
+      padding: 4px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--color-primary);
+      background: var(--color-primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-recommend-apply:hover {
+      background: #a50d24;
+    }
+
+    /* ===== 반응형 ===== */
+    @media (max-width: 768px) {
+      .chart-container {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .header { padding: 12px 16px; }
+      .stats-bar, .filter-bar, .card-grid, .chart-dashboard { padding-left: 16px; padding-right: 16px; }
+      .card-grid { grid-template-columns: 1fr; }
+      .search-box { width: 100%; margin-left: 0; margin-top: 8px; }
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- 헤더 -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">L</div>
+      <h1><span>롯데백화점</span> MD 입점 제안 관리</h1>
+    </div>
+    <div class="header-right">
+      <button class="btn" onclick="document.getElementById('csvInput').click()">
+        📂 CSV 불러오기
+      </button>
+      <button class="btn" onclick="addSampleProposal()">
+        ➕ 샘플 추가
+      </button>
+      <button class="btn btn-primary" onclick="resetToSample()">
+        🔄 샘플 데이터 초기화
+      </button>
+      <input type="file" id="csvInput" accept=".csv" onchange="handleCSV(event)">
+    </div>
+  </header>
+
+  <!-- 통계 -->
+  <section class="stats-bar" id="statsBar"></section>
+
+  <!-- 차트 대시보드 -->
+  <section class="chart-dashboard" id="chartDashboard">
+    <div class="chart-header">
+      <h2>📊 접수 현황 차트</h2>
+      <button class="btn" onclick="toggleCharts()">차트 숨기기</button>
+    </div>
+    <div class="chart-container" id="chartContainer">
+      <div class="chart-wrapper">
+        <canvas id="categoryChart"></canvas>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="weeklyChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- 필터 -->
+  <section class="filter-bar">
+    <button class="filter-tab active" data-filter="전체" onclick="setFilter('전체', this)">전체</button>
+    <button class="filter-tab" data-filter="접수" onclick="setFilter('접수', this)">접수</button>
+    <button class="filter-tab" data-filter="검토중" onclick="setFilter('검토중', this)">검토중</button>
+    <button class="filter-tab" data-filter="1차승인" onclick="setFilter('1차승인', this)">1차승인</button>
+    <button class="filter-tab" data-filter="반려" onclick="setFilter('반려', this)">반려</button>
+    <input type="text" class="search-box" placeholder="🔍 브랜드명 검색..." oninput="handleSearch(this.value)">
+  </section>
+
+  <!-- 카드 목록 -->
+  <main class="card-grid" id="cardGrid"></main>
+
+  <!-- 상세 모달 -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <h2 id="modalTitle"></h2>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal()">닫기</button>
+        <button class="btn btn-primary" onclick="saveModal()">저장</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ===== 담당팀 목록 ===== */
+const TEAMS = [
+  '', '델리&베이커리팀', '식품MD팀', '레스토랑팀', '농산팀',
+  '프리미엄식품팀', '영패션팀', '스트리트패션팀', '남성패션팀',
+  '여성패션팀', '골프&스포츠팀', '리빙팀'
+];
+
+const STATUSES = ['접수', '검토중', '1차승인', '반려'];
+
+/* ===== 키워드 매핑 테이블 ===== */
+const KEYWORD_MAP = {
+  '델리&베이커리팀': ['도넛', '베이글', '쿠키', '빵', '베이커리', '디저트', '케이크', '마카롱', '타르트', '크로와상', '솔트빵'],
+  '식품MD팀': ['커피', '차', '음료', '스페셜티', '로스팅', '싱글오리진', '카페', '핸드드립'],
+  '레스토랑팀': ['한식', '정식', '레스토랑', '다이닝', '한상', '한정식', '비즈니스 점심', '페어링'],
+  '농산팀': ['유기농', '채소', '과일', '농산물', '샐러드', '친환경', '로컬'],
+  '프리미엄식품팀': ['치즈', '와인', '수입', '프리미엄', '델리', '플래터', '큐레이션'],
+  '영패션팀': ['미니멀', '편집숍', '신진', '기본 아이템', '캐시미어', '데일리', '가성비'],
+  '스트리트패션팀': ['스트리트', 'Y2K', '힙합', '빈티지', '그래픽', '후드', '카고'],
+  '남성패션팀': ['아우터', '테크웨어', '고어텍스', '재킷', '파카', '남성'],
+  '여성패션팀': ['오피스룩', '블라우스', '스커트', '수트', '여성', '플리츠'],
+  '골프&스포츠팀': ['골프', '골프웨어', '스포츠', '골퍼', '캐디백', '폴로'],
+  '리빙팀': ['리빙', '인테리어', '홈', '가구', '소품', '주방']
+};
+
+/* ===== 추천 엔진 ===== */
+/**
+ * 카테고리 키워드를 분석하여 가장 적합한 담당팀을 추천한다.
+ * @param {string} categoryKeyword - 카테고리 키워드 문자열
+ * @returns {{ team: string|null, score: number }} 추천 팀명과 매칭 점수
+ */
+function recommendTeam(categoryKeyword) {
+  const keywordStr = categoryKeyword.toLowerCase();
+  const scores = {};
+
+  for (const [team, keywords] of Object.entries(KEYWORD_MAP)) {
+    let score = 0;
+    for (const kw of keywords) {
+      if (keywordStr.includes(kw.toLowerCase())) {
+        score += 1;
+      }
+    }
+    if (score > 0) {
+      scores[team] = score;
+    }
+  }
+
+  if (Object.keys(scores).length === 0) {
+    return { team: null, score: 0 };
+  }
+
+  let bestTeam = null;
+  let bestScore = 0;
+  for (const [team, score] of Object.entries(scores)) {
+    if (score > bestScore) {
+      bestScore = score;
+      bestTeam = team;
+    }
+  }
+
+  return { team: bestTeam, score: bestScore };
+}
+
+/* ===== 샘플 데이터 (CSV에서 6개 발췌) ===== */
+const SAMPLE_DATA = [
+  {
+    id: 'proposal-001', brand_name: '도우노트',
+    category_keyword: '용리단길 3대 도넛 맛집, 미국식 진한 도넛, 디저트 카페, 쫀득한 식감',
+    target_customer: '25-35 MZ 핵심 소비층',
+    key_products: '두바이쫀득도넛 5500원 / 오레오도넛 6500원 / 피스타치오크림도넛 7000원',
+    desired_store: '잠실점 월드몰 팝업', desired_format: '팝업(1개월)',
+    submitted_date: '2026-04-03', status: '접수', assigned_team: ''
+  },
+  {
+    id: 'proposal-002', brand_name: '크럼블리 서울',
+    category_keyword: '성수동 쿠키 전문, 버터 쿠키, 수제 디저트, 패키지 선물 수요',
+    target_customer: '20-35세 선물용·자체 소비',
+    key_products: '클래식 초코칩 쿠키 4500원 / 미스 크럼블리 세트 28000원 / 시즌 한정 크럼블 18000원',
+    desired_store: '본점 식품관, 잠실점', desired_format: '정규 입점',
+    submitted_date: '2026-04-08', status: '검토중', assigned_team: '델리&베이커리팀'
+  },
+  {
+    id: 'proposal-005', brand_name: '커피 랩 성수',
+    category_keyword: '스페셜티 커피, 로스팅, 싱글오리진, 성수동 카페 문화',
+    target_customer: '커피 마니아·30-45세 전문직',
+    key_products: '핸드드립 8500원 / 에스프레소 4500원 / 홀빈 패키지 25000원',
+    desired_store: '본점, 분당 서현점', desired_format: '정규 입점',
+    submitted_date: '2026-03-28', status: '1차승인', assigned_team: '식품MD팀'
+  },
+  {
+    id: 'proposal-009', brand_name: '언더프레임',
+    category_keyword: '스트리트웨어, 디스이즈네버댓·커버낫과 유사 결, 성수 편집숍, Y2K 감성',
+    target_customer: '20-28 Gen Z 대학생·사회초년생',
+    key_products: '오버사이즈 후드 89000원 / 카고 팬츠 120000원 / 그래픽 티 45000원',
+    desired_store: '잠실점 New Generation존, 명동 본점 팝업', desired_format: '팝업(2개월)',
+    submitted_date: '2026-04-09', status: '접수', assigned_team: ''
+  },
+  {
+    id: 'proposal-010', brand_name: '블랭크세컨드',
+    category_keyword: '미니멀 신진 패션, 성수·연남 편집숍 느낌, 기본 아이템 고급화',
+    target_customer: '25-35세 직장인·감도 있는 소비층',
+    key_products: '캐시미어 스웨터 215000원 / 울 코트 485000원 / 실크 블라우스 178000원',
+    desired_store: '본점 4층 영패션존', desired_format: '정규 입점',
+    submitted_date: '2026-04-04', status: '반려', assigned_team: '영패션팀'
+  },
+  {
+    id: 'proposal-014', brand_name: '세라프 골프',
+    category_keyword: 'MZ 골프웨어, 컬러풀 디자인, 20-30대 신규 골퍼 타깃',
+    target_customer: '25-40세 신규 골프 입문자',
+    key_products: '여성 원피스 198000원 / 남성 폴로 138000원 / 캐디백 320000원',
+    desired_store: '잠실점 골프존', desired_format: '팝업(2개월)',
+    submitted_date: '2026-04-06', status: '검토중', assigned_team: '골프&스포츠팀'
+  }
+];
+
+/* ===== 상태 관리 ===== */
+let proposals = [];
+let currentFilter = '전체';
+let searchQuery = '';
+let editingId = null;
+
+/* ===== 초기화 ===== */
+function init() {
+  proposals = JSON.parse(JSON.stringify(SAMPLE_DATA));
+  render();
+}
+
+function resetToSample() {
+  if (confirm('샘플 데이터로 초기화하시겠습니까? 현재 변경사항이 사라집니다.')) {
+    proposals = JSON.parse(JSON.stringify(SAMPLE_DATA));
+    currentFilter = '전체';
+    searchQuery = '';
+    document.querySelector('.search-box').value = '';
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('[data-filter="전체"]').classList.add('active');
+    render();
+  }
+}
+
+/* ===== CSV 파싱 ===== */
+function handleCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = e.target.result;
+    const parsed = parseCSV(text);
+    if (parsed.length === 0) {
+      alert('CSV 파일에서 데이터를 읽을 수 없습니다.');
+      return;
+    }
+    proposals = parsed;
+    currentFilter = '전체';
+    searchQuery = '';
+    document.querySelector('.search-box').value = '';
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    document.querySelector('[data-filter="전체"]').classList.add('active');
+    render();
+    alert(parsed.length + '개의 제안서를 불러왔습니다.');
+  };
+  reader.readAsText(file, 'UTF-8');
+  event.target.value = '';
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = parseCSVLine(lines[0]);
+  const results = [];
+  for (let i = 1; i < lines.length; i++) {
+    const values = parseCSVLine(lines[i]);
+    if (values.length < headers.length) continue;
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h.trim()] = (values[idx] || '').trim(); });
+    if (!obj.status) obj.status = '접수';
+    if (!obj.assigned_team) obj.assigned_team = '';
+    results.push(obj);
+  }
+  return results;
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') { current += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { current += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === ',') { result.push(current); current = ''; }
+      else { current += ch; }
+    }
+  }
+  result.push(current);
+  return result;
+}
+
+/* ===== 필터 & 검색 ===== */
+function setFilter(filter, el) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function handleSearch(query) {
+  searchQuery = query.trim().toLowerCase();
+  render();
+}
+
+function getFiltered() {
+  return proposals.filter(p => {
+    const matchFilter = currentFilter === '전체' || p.status === currentFilter;
+    const matchSearch = !searchQuery || p.brand_name.toLowerCase().includes(searchQuery);
+    return matchFilter && matchSearch;
+  });
+}
+
+/* ===== 렌더링 ===== */
+function render() {
+  renderStats();
+  renderCards();
+  renderCharts();
+}
+
+function renderStats() {
+  const counts = { 전체: proposals.length, 접수: 0, 검토중: 0, '1차승인': 0, 반려: 0 };
+  proposals.forEach(p => { if (counts[p.status] !== undefined) counts[p.status]++; });
+  const bar = document.getElementById('statsBar');
+  bar.innerHTML = Object.entries(counts).map(([label, count]) => `
+    <div class="stat-card" data-status="${label}">
+      <div class="stat-number">${count}</div>
+      <div class="stat-label">${label}</div>
+    </div>
+  `).join('');
+}
+
+function renderCards() {
+  const grid = document.getElementById('cardGrid');
+  const filtered = getFiltered();
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column: 1 / -1;">
+        <div class="empty-icon">📋</div>
+        <p>표시할 제안서가 없습니다.</p>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(p => {
+    const keywords = p.category_keyword.split(',').map(k => k.trim()).filter(Boolean);
+    return `
+    <div class="card" onclick="openModal('${p.id}')">
+      <div class="card-header">
+        <div>
+          <div class="card-brand">${esc(p.brand_name)}</div>
+          <div class="card-id">${esc(p.id)} · ${esc(p.submitted_date)}</div>
+        </div>
+        <span class="badge badge-${p.status}">${p.status}</span>
+      </div>
+      <div class="card-meta">
+        <div class="meta-row"><span class="meta-label">타깃 고객</span><span>${esc(p.target_customer)}</span></div>
+        <div class="meta-row"><span class="meta-label">희망 매장</span><span>${esc(p.desired_store)}</span></div>
+        <div class="meta-row"><span class="meta-label">입점 형태</span><span>${esc(p.desired_format)}</span></div>
+        ${p.assigned_team ? `<div class="meta-row"><span class="meta-label">담당팀</span><span style="color:var(--color-primary);font-weight:600;">${esc(p.assigned_team)}</span></div>` : ''}
+      </div>
+      <div class="card-keywords">
+        ${keywords.slice(0, 4).map(k => `<span class="keyword-tag">${esc(k)}</span>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ===== 모달 ===== */
+function openModal(id) {
+  const p = proposals.find(x => x.id === id);
+  if (!p) return;
+  editingId = id;
+  document.getElementById('modalTitle').textContent = p.brand_name;
+  const teamOptions = TEAMS.map(t =>
+    `<option value="${t}" ${p.assigned_team === t ? 'selected' : ''}>${t || '— 미배정 —'}</option>`
+  ).join('');
+  const statusOptions = STATUSES.map(s =>
+    `<option value="${s}" ${p.status === s ? 'selected' : ''}>${s}</option>`
+  ).join('');
+  const rec = recommendTeam(p.category_keyword);
+  let recommendHtml = '';
+  if (rec.team) {
+    recommendHtml = `
+      <div class="recommend-box">
+        <span class="recommend-label">🤖 AI 추천:</span>
+        <span class="recommend-team">${esc(rec.team)}</span>
+        <span class="recommend-score">(매칭 ${rec.score}건)</span>
+        <button class="btn-recommend-apply" onclick="applyRecommendation('${esc(rec.team)}')">적용</button>
+      </div>`;
+  } else {
+    recommendHtml = `
+      <div class="recommend-box">
+        <span class="recommend-label">🤖 AI 추천:</span>
+        <span class="recommend-score">키워드와 매칭되는 팀이 없습니다</span>
+      </div>`;
+  }
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-field"><label>제안서 ID</label><div class="value">${esc(p.id)}</div></div>
+    <div class="modal-field"><label>제출일</label><div class="value">${esc(p.submitted_date)}</div></div>
+    <div class="modal-field"><label>카테고리 키워드</label><div class="value">${esc(p.category_keyword)}</div></div>
+    <div class="modal-field"><label>타깃 고객</label><div class="value">${esc(p.target_customer)}</div></div>
+    <div class="modal-field"><label>주요 상품</label><div class="value">${esc(p.key_products)}</div></div>
+    <div class="modal-field"><label>희망 매장</label><div class="value">${esc(p.desired_store)}</div></div>
+    <div class="modal-field"><label>입점 형태</label><div class="value">${esc(p.desired_format)}</div></div>
+    <div class="modal-field">
+      <label>상태 변경</label>
+      <select id="modalStatus">${statusOptions}</select>
+    </div>
+    <div class="modal-field">
+      <label>담당팀 배정</label>
+      ${recommendHtml}
+      <select id="modalTeam">${teamOptions}</select>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(event) {
+  if (event && event.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingId = null;
+}
+
+function applyRecommendation(team) {
+  const select = document.getElementById('modalTeam');
+  if (select) {
+    select.value = team;
+  }
+}
+
+function saveModal() {
+  if (!editingId) return;
+  const p = proposals.find(x => x.id === editingId);
+  if (!p) return;
+  p.status = document.getElementById('modalStatus').value;
+  p.assigned_team = document.getElementById('modalTeam').value;
+  closeModal();
+  render();
+}
+
+/* ===== 유틸 ===== */
+function esc(str) {
+  const div = document.createElement('div');
+  div.textContent = str || '';
+  return div.innerHTML;
+}
+
+/* ===== 차트 관련 상태 ===== */
+let categoryChartInstance = null;
+let weeklyChartInstance = null;
+let chartsVisible = true;
+
+/**
+ * 날짜 문자열(YYYY-MM-DD)에서 ISO 8601 주차 라벨을 반환한다.
+ * @param {string} dateStr - 'YYYY-MM-DD' 형식
+ * @returns {string|null} 'YYYY-WXX' 형식 (예: '2026-W14') 또는 형식 오류 시 null
+ */
+function getISOWeekLabel(dateStr) {
+  if (!dateStr || typeof dateStr !== 'string') return null;
+  const parts = dateStr.split('-');
+  if (parts.length !== 3) return null;
+  const y = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  const d = parseInt(parts[2], 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+
+  const date = new Date(Date.UTC(y, m - 1, d));
+  if (isNaN(date.getTime())) return null;
+  // Verify the date components match (catches invalid dates like Feb 30)
+  if (date.getUTCFullYear() !== y || date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return null;
+
+  // ISO 8601: week starts Monday, week 1 contains the first Thursday of the year
+  const dayOfWeek = date.getUTCDay() || 7; // Mon=1 ... Sun=7
+  // Set to nearest Thursday (current date + 4 - dayOfWeek)
+  const thursday = new Date(date);
+  thursday.setUTCDate(date.getUTCDate() + 4 - dayOfWeek);
+  const yearStart = new Date(Date.UTC(thursday.getUTCFullYear(), 0, 1));
+  const weekNum = Math.ceil(((thursday - yearStart) / 86400000 + 1) / 7);
+  const isoYear = thursday.getUTCFullYear();
+
+  return isoYear + '-W' + String(weekNum).padStart(2, '0');
+}
+
+/**
+ * 현재 proposals 배열을 기반으로 차트를 갱신한다.
+ */
+function renderCharts() {
+  if (typeof Chart === 'undefined') {
+    const container = document.getElementById('chartContainer');
+    if (container) {
+      container.innerHTML = '<p style="text-align:center;color:var(--color-text-secondary);grid-column:1/-1;padding:20px;">차트를 불러올 수 없습니다</p>';
+    }
+    return;
+  }
+
+  // Destroy existing instances
+  if (categoryChartInstance) { categoryChartInstance.destroy(); categoryChartInstance = null; }
+  if (weeklyChartInstance) { weeklyChartInstance.destroy(); weeklyChartInstance = null; }
+
+  // --- 모던 컬러 팔레트 ---
+  const CHART_COLORS = [
+    '#c8102e', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6',
+    '#ec4899', '#06b6d4', '#f97316', '#6366f1', '#14b8a6',
+    '#e11d48', '#84cc16'
+  ];
+
+  // --- 카테고리별 차트 (Doughnut) ---
+  const categoryCounts = {};
+  proposals.forEach(p => {
+    const team = p.assigned_team || '미배정';
+    categoryCounts[team] = (categoryCounts[team] || 0) + 1;
+  });
+
+  const catLabels = Object.keys(categoryCounts);
+  const catData = Object.values(categoryCounts);
+  const catColors = catLabels.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+  const totalProposals = catData.reduce((a, b) => a + b, 0);
+
+  const catCtx = document.getElementById('categoryChart');
+  if (catCtx) {
+    categoryChartInstance = new Chart(catCtx, {
+      type: 'doughnut',
+      data: {
+        labels: catLabels,
+        datasets: [{
+          data: catData,
+          backgroundColor: catColors,
+          borderColor: '#ffffff',
+          borderWidth: 3,
+          hoverBorderWidth: 0,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        cutout: '65%',
+        animation: { animateRotate: true, duration: 800, easing: 'easeOutQuart' },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { padding: 16, usePointStyle: true, pointStyle: 'circle', font: { size: 12, weight: '600' } }
+          },
+          title: { display: true, text: '담당팀별 제안서 현황', font: { size: 15, weight: '700' }, padding: { bottom: 12 } },
+          tooltip: {
+            backgroundColor: 'rgba(0,0,0,0.8)', cornerRadius: 8, padding: 12,
+            titleFont: { size: 13, weight: '700' }, bodyFont: { size: 12 },
+            callbacks: {
+              label: function(ctx) {
+                const pct = totalProposals > 0 ? ((ctx.parsed / totalProposals) * 100).toFixed(1) : 0;
+                return ' ' + ctx.label + ': ' + ctx.parsed + '건 (' + pct + '%)';
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+
+  // --- 주별 차트 (Gradient Line) ---
+  const weekCounts = {};
+  proposals.forEach(p => {
+    const weekLabel = getISOWeekLabel(p.submitted_date);
+    if (weekLabel) {
+      weekCounts[weekLabel] = (weekCounts[weekLabel] || 0) + 1;
+    }
+  });
+  const sortedWeeks = Object.keys(weekCounts).sort();
+  const sortedWeekData = sortedWeeks.map(w => weekCounts[w]);
+
+  const weekCtx = document.getElementById('weeklyChart');
+  if (weekCtx) {
+    const ctx2d = weekCtx.getContext('2d');
+    const gradient = ctx2d.createLinearGradient(0, 0, 0, weekCtx.parentElement.clientHeight || 300);
+    gradient.addColorStop(0, 'rgba(59, 130, 246, 0.3)');
+    gradient.addColorStop(1, 'rgba(59, 130, 246, 0.02)');
+
+    weeklyChartInstance = new Chart(weekCtx, {
+      type: 'line',
+      data: {
+        labels: sortedWeeks,
+        datasets: [{
+          label: '접수 건수',
+          data: sortedWeekData,
+          borderColor: '#3b82f6',
+          backgroundColor: gradient,
+          fill: true,
+          tension: 0.4,
+          borderWidth: 3,
+          pointBackgroundColor: '#ffffff',
+          pointBorderColor: '#3b82f6',
+          pointBorderWidth: 2.5,
+          pointRadius: 5,
+          pointHoverRadius: 8,
+          pointHoverBackgroundColor: '#3b82f6',
+          pointHoverBorderColor: '#ffffff',
+          pointHoverBorderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true,
+        animation: { duration: 800, easing: 'easeOutQuart' },
+        plugins: {
+          legend: { display: false },
+          title: { display: true, text: '주별 접수 추이', font: { size: 15, weight: '700' }, padding: { bottom: 12 } },
+          tooltip: {
+            backgroundColor: 'rgba(0,0,0,0.8)', cornerRadius: 8, padding: 12,
+            titleFont: { size: 13, weight: '700' }, bodyFont: { size: 12 },
+            callbacks: { label: function(ctx) { return ' ' + ctx.parsed.y + '건'; } }
+          }
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(0,0,0,0.06)' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  }
+}
+
+/**
+ * 차트 대시보드 영역의 표시/숨김을 토글한다.
+ */
+function toggleCharts() {
+  chartsVisible = !chartsVisible;
+  const container = document.getElementById('chartContainer');
+  const btn = document.querySelector('#chartDashboard .chart-header .btn');
+  if (container) container.style.display = chartsVisible ? 'grid' : 'none';
+  if (btn) btn.textContent = chartsVisible ? '차트 숨기기' : '차트 보기';
+}
+
+/* ===== 샘플 생성기 ===== */
+const SAMPLE_POOL = {
+  food: {
+    brands: ['달콤베이크', '모닝브레드', '티하우스', '그린팜', '치즈아틀리에', '한상차림', '프루티가든'],
+    keywords: [
+      '디저트, 케이크, 수제 베이커리',
+      '브런치, 베이글, 아침 식사',
+      '스페셜티 커피, 로스팅, 카페',
+      '유기농, 채소, 친환경 농산물',
+      '치즈, 와인, 프리미엄 델리',
+      '한식, 정식, 다이닝',
+      '과일, 샐러드, 로컬 농산물'
+    ],
+    targets: ['20-30대 디저트 애호가', '30-45세 커피 마니아', '건강식 관심 30-50대', '미식가 35-55세', '가족 단위 고객'],
+    products: [
+      '시그니처 케이크 35000원 / 마카롱 세트 18000원',
+      '크림치즈 베이글 5500원 / 브런치 세트 22000원',
+      '핸드드립 커피 8500원 / 원두 패키지 25000원',
+      '유기농 채소 박스 32000원 / 샐러드 키트 15000원',
+      '수입 치즈 플래터 45000원 / 와인 큐레이션 세트 68000원',
+      '한상 정식 25000원 / 비즈니스 런치 35000원'
+    ],
+    stores: ['본점 식품관', '잠실점 식품관', '잠실점 월드몰 팝업', '분당 서현점', '강남점 식품관'],
+    formats: ['정규 입점', '팝업(1개월)', '팝업(2주)', '팝업(2개월)']
+  },
+  fashion: {
+    brands: ['어반스타일', '모던핏', '스트릿랩', '블룸패션', '젠틀코드', '스포티브'],
+    keywords: [
+      '스트리트, Y2K, 힙합, 빈티지',
+      '미니멀, 편집숍, 신진 패션, 기본 아이템',
+      '남성, 아우터, 테크웨어, 재킷',
+      '여성, 오피스룩, 블라우스, 스커트',
+      '골프, 골프웨어, 스포츠, 캐디백',
+      '캐시미어, 데일리, 가성비'
+    ],
+    targets: ['20-28세 Gen Z 대학생', '25-35세 직장인', '30-45세 골프 입문자', '20-35세 패션 관심층', '25-40세 남성 직장인'],
+    products: [
+      '오버사이즈 후드 89000원 / 카고 팬츠 120000원',
+      '캐시미어 스웨터 215000원 / 울 코트 485000원',
+      '테크웨어 재킷 198000원 / 고어텍스 파카 350000원',
+      '실크 블라우스 178000원 / 플리츠 스커트 128000원',
+      '골프 폴로 138000원 / 캐디백 320000원',
+      '그래픽 티 45000원 / 데님 팬츠 98000원'
+    ],
+    stores: ['본점 4층 영패션존', '잠실점 New Generation존', '명동 본점 팝업', '강남점 패션관', '잠실점 골프존'],
+    formats: ['정규 입점', '팝업(1개월)', '팝업(2개월)', '팝업(2주)']
+  },
+  living: {
+    brands: ['홈앤리빙', '그린하우스', '모던홈', '키친스토리', '아뜰리에홈', '소품살롱'],
+    keywords: [
+      '리빙, 인테리어, 홈데코',
+      '가구, 소품, 주방용품',
+      '홈, 인테리어, 미니멀 리빙',
+      '주방, 쿠킹, 키친웨어',
+      '리빙, 소품, 감성 인테리어',
+      '홈, 가구, 모던 디자인'
+    ],
+    targets: ['30-45세 신혼부부', '25-40세 인테리어 관심층', '35-50세 주부', '20-35세 1인 가구', '30-50세 홈스타일링 관심층'],
+    products: [
+      '디자인 조명 128000원 / 쿠션 세트 45000원',
+      '원목 사이드 테이블 258000원 / 수납 선반 178000원',
+      '프리미엄 쿠킹 세트 89000원 / 도마 세트 45000원',
+      '향초 세트 38000원 / 디퓨저 28000원',
+      '린넨 커튼 98000원 / 러그 158000원'
+    ],
+    stores: ['본점 리빙관', '잠실점 리빙관', '분당점 리빙관', '강남점 리빙관', '인천점 리빙관'],
+    formats: ['정규 입점', '팝업(1개월)', '팝업(2주)']
+  }
+};
+
+/**
+ * 기존 proposals의 최대 숫자 ID + 1로 'proposal-XXX' 형식 ID를 생성한다.
+ * @returns {string} 새 제안서 ID
+ */
+function generateNextId() {
+  const maxNum = proposals.reduce((max, p) => {
+    const num = parseInt(p.id.replace('proposal-', ''), 10);
+    return isNaN(num) ? max : Math.max(max, num);
+  }, 0);
+  return 'proposal-' + String(maxNum + 1).padStart(3, '0');
+}
+
+/**
+ * 무작위 제안서 1건을 생성하여 반환한다.
+ * @returns {Object} 새 제안서 객체
+ */
+function generateSampleProposal() {
+  const categories = Object.keys(SAMPLE_POOL);
+  const catKey = categories[Math.floor(Math.random() * categories.length)];
+  const pool = SAMPLE_POOL[catKey];
+
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+
+  return {
+    id: generateNextId(),
+    brand_name: pick(pool.brands),
+    category_keyword: pick(pool.keywords),
+    target_customer: pick(pool.targets),
+    key_products: pick(pool.products),
+    desired_store: pick(pool.stores),
+    desired_format: pick(pool.formats),
+    submitted_date: `${yyyy}-${mm}-${dd}`,
+    status: '접수',
+    assigned_team: ''
+  };
+}
+
+/**
+ * 샘플 제안서를 생성하여 목록 맨 앞에 추가하고 화면을 갱신한다.
+ */
+function addSampleProposal() {
+  const newProposal = generateSampleProposal();
+  proposals.unshift(newProposal);
+  render();
+}
+
+/* ===== 시작 ===== */
+init();
+</script>
+
+</body>
+</html>

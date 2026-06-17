@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌊 여름휴가 OX 퀴즈 - 롯데백화점</title>
+  <style>
+    /* ===== CSS Custom Properties ===== */
+    :root {
+      --lotte-red: #c8102e;
+      --lotte-red-dark: #a00d24;
+      --summer-blue: #0077b6;
+      --summer-cyan: #00b4d8;
+      --summer-light: #90e0ef;
+      --summer-sand: #fff8e7;
+      --correct-green: #2e7d32;
+      --correct-bg: #e8f5e9;
+      --incorrect-red: #c62828;
+      --incorrect-bg: #ffebee;
+      --timer-warning: #ff6f00;
+      --timer-danger: #d32f2f;
+      --text-primary: #1a1a2e;
+      --text-secondary: #4a4a6a;
+      --text-on-dark: #ffffff;
+      --bg-card: rgba(255, 255, 255, 0.95);
+      --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.1);
+      --shadow-medium: 0 8px 32px rgba(0, 0, 0, 0.15);
+      --radius-sm: 8px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-full: 50%;
+      --transition-fast: 0.2s ease;
+      --transition-normal: 0.3s ease;
+      --transition-slow: 0.5s ease;
+    }
+
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--summer-blue) 0%, var(--summer-cyan) 50%, var(--summer-light) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: var(--text-primary);
+      line-height: 1.6;
+    }
+
+    /* ===== Screen Layout ===== */
+    .screen {
+      display: none;
+      width: 100%;
+      max-width: 400px;
+      min-height: 500px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity var(--transition-normal), transform var(--transition-normal);
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .screen.fade-out {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    /* ===== Intro Screen ===== */
+    .intro-content {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 40px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-medium);
+      width: 100%;
+    }
+
+    .event-title {
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: var(--summer-blue);
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    .event-desc {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .rules {
+      background: var(--summer-sand);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 32px;
+    }
+
+    .rules p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .rules p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* ===== Buttons ===== */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 200px;
+      min-height: 52px;
+      padding: 14px 32px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-on-dark);
+      background: var(--lotte-red);
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background var(--transition-fast), transform var(--transition-fast);
+      touch-action: manipulation;
+    }
+
+    .btn-primary:hover {
+      background: var(--lotte-red-dark);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary:focus-visible {
+      outline: 3px solid var(--summer-cyan);
+      outline-offset: 2px;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 200px;
+      min-height: 52px;
+      padding: 14px 32px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--lotte-red);
+      background: transparent;
+      border: 2px solid var(--lotte-red);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+      touch-action: manipulation;
+    }
+
+    .btn-secondary:hover {
+      background: var(--lotte-red);
+      color: var(--text-on-dark);
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary:focus-visible {
+      outline: 3px solid var(--summer-cyan);
+      outline-offset: 2px;
+    }
+
+    /* ===== Quiz Screen ===== */
+    .quiz-container {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      width: 100%;
+      box-shadow: var(--shadow-medium);
+    }
+
+    .quiz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .progress {
+      font-weight: 700;
+      color: var(--summer-blue);
+    }
+
+    .score-display {
+      font-weight: 700;
+      color: var(--correct-green);
+    }
+
+    /* ===== Timer Bar ===== */
+    .timer-bar {
+      width: 100%;
+      height: 8px;
+      background: #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .timer-fill {
+      width: 100%;
+      height: 100%;
+      background: var(--summer-cyan);
+      border-radius: 4px;
+      transition: width 0.1s linear, background-color var(--transition-fast);
+    }
+
+    .timer-fill.warning {
+      background: var(--timer-warning);
+      animation: timer-pulse 0.5s ease-in-out infinite;
+    }
+
+    .timer-fill.danger {
+      background: var(--timer-danger);
+      animation: timer-pulse 0.3s ease-in-out infinite;
+    }
+
+    @keyframes timer-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    /* ===== Question Area ===== */
+    .question-area {
+      text-align: center;
+      padding: 24px 16px;
+      margin-bottom: 24px;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .question-text {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.5;
+      word-break: keep-all;
+    }
+
+    /* ===== Answer Buttons ===== */
+    .answer-buttons {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .btn-answer {
+      flex: 1;
+      min-width: 120px;
+      min-height: 64px;
+      padding: 16px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      border: 3px solid transparent;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background var(--transition-fast), transform var(--transition-fast), border-color var(--transition-fast);
+      touch-action: manipulation;
+    }
+
+    .btn-o {
+      background: #e3f2fd;
+      color: #1565c0;
+      border-color: #90caf9;
+    }
+
+    .btn-o:hover {
+      background: #bbdefb;
+      border-color: #42a5f5;
+    }
+
+    .btn-o:active {
+      transform: scale(0.95);
+    }
+
+    .btn-o:focus-visible {
+      outline: 3px solid var(--summer-cyan);
+      outline-offset: 2px;
+    }
+
+    .btn-x {
+      background: #fce4ec;
+      color: #c62828;
+      border-color: #ef9a9a;
+    }
+
+    .btn-x:hover {
+      background: #ffcdd2;
+      border-color: #ef5350;
+    }
+
+    .btn-x:active {
+      transform: scale(0.95);
+    }
+
+    .btn-x:focus-visible {
+      outline: 3px solid var(--summer-cyan);
+      outline-offset: 2px;
+    }
+
+    .btn-answer:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ===== Feedback Area ===== */
+    .feedback-area {
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      transition: opacity var(--transition-slow), transform var(--transition-slow);
+      opacity: 0;
+      transform: translateY(8px);
+    }
+
+    .feedback-area.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .feedback-area.correct {
+      background: var(--correct-bg);
+      border: 2px solid var(--correct-green);
+    }
+
+    .feedback-area.incorrect {
+      background: var(--incorrect-bg);
+      border: 2px solid var(--incorrect-red);
+    }
+
+    .feedback-result {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .feedback-area.correct .feedback-result {
+      color: var(--correct-green);
+    }
+
+    .feedback-area.incorrect .feedback-result {
+      color: var(--incorrect-red);
+    }
+
+    .feedback-explanation {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    /* ===== Result Screen ===== */
+    #result-screen {
+      position: relative;
+    }
+
+    #confetti-canvas {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 400px;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .result-content {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 40px 24px;
+      text-align: center;
+      box-shadow: var(--shadow-medium);
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    .result-score {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--summer-blue);
+      margin-bottom: 24px;
+    }
+
+    .result-tier {
+      margin-bottom: 32px;
+    }
+
+    .tier-icon {
+      font-size: 3rem;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .tier-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .tier-reward {
+      font-size: 1.1rem;
+      color: var(--lotte-red);
+      font-weight: 600;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* ===== Responsive Design (Mobile First: 320px~480px) ===== */
+    @media (max-width: 360px) {
+      body {
+        padding: 8px;
+      }
+
+      .intro-content,
+      .quiz-container,
+      .result-content {
+        padding: 24px 16px;
+      }
+
+      .event-title {
+        font-size: 1.5rem;
+      }
+
+      .question-text {
+        font-size: 1.05rem;
+      }
+
+      .btn-answer {
+        min-width: 100px;
+        min-height: 56px;
+        font-size: 1.3rem;
+      }
+
+      .result-score {
+        font-size: 2rem;
+      }
+    }
+
+    @media (min-width: 481px) {
+      .screen {
+        max-width: 440px;
+      }
+
+      .intro-content,
+      .quiz-container,
+      .result-content {
+        padding: 48px 32px;
+      }
+    }
+
+    /* ===== Reduced Motion ===== */
+    @media (prefers-reduced-motion: reduce) {
+      .screen {
+        transition: none;
+      }
+
+      .timer-fill {
+        transition: none;
+      }
+
+      .timer-fill.warning,
+      .timer-fill.danger {
+        animation: none;
+      }
+
+      .feedback-area {
+        transition: none;
+      }
+
+      .btn-primary,
+      .btn-secondary,
+      .btn-answer {
+        transition: none;
+      }
+
+      .btn-primary:active,
+      .btn-secondary:active,
+      .btn-o:active,
+      .btn-x:active {
+        transform: none;
+      }
+    }
+
+    /* ===== Utility ===== */
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Intro Screen -->
+    <section id="intro-screen" class="screen active" aria-label="게임 소개 화면">
+      <div class="intro-content">
+        <h1 class="event-title">🌊 여름휴가 OX 퀴즈 🌊</h1>
+        <p class="event-desc">여름휴가 상식을 테스트하고<br>롯데백화점 할인 쿠폰을 받아가세요!</p>
+        <div class="rules" aria-label="게임 규칙">
+          <p>📝 총 10문항 | ⏱️ 문항당 10초</p>
+          <p>🎁 정답 수에 따라 리워드 차등 지급!</p>
+        </div>
+        <button id="start-btn" class="btn-primary" aria-label="퀴즈 시작하기">시작하기</button>
+      </div>
+    </section>
+
+    <!-- Quiz Screen -->
+    <section id="quiz-screen" class="screen" aria-label="퀴즈 문항 화면">
+      <div class="quiz-container">
+        <div class="quiz-header">
+          <span class="progress" aria-live="polite" aria-atomic="true">1 / 10</span>
+          <span class="score-display" aria-live="polite" aria-atomic="true">✅ 0</span>
+        </div>
+        <div class="timer-bar" role="progressbar" aria-label="남은 시간" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10">
+          <div class="timer-fill"></div>
+        </div>
+        <div class="question-area">
+          <p class="question-text" aria-live="polite">질문이 여기에 표시됩니다</p>
+        </div>
+        <div class="answer-buttons">
+          <button class="btn-answer btn-o" aria-label="O, 맞다">⭕ O</button>
+          <button class="btn-answer btn-x" aria-label="X, 틀리다">❌ X</button>
+        </div>
+        <div class="feedback-area" aria-live="assertive" aria-atomic="true">
+          <p class="feedback-result"></p>
+          <p class="feedback-explanation"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result Screen -->
+    <section id="result-screen" class="screen" aria-label="게임 결과 화면">
+      <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+      <div class="result-content">
+        <div class="result-score" aria-live="polite">0 / 10</div>
+        <div class="result-tier">
+          <span class="tier-icon" aria-hidden="true">🏆</span>
+          <h2 class="tier-title">등급</h2>
+          <p class="tier-reward">리워드 내용</p>
+        </div>
+        <div class="result-actions">
+          <button class="btn-primary" id="coupon-btn" aria-label="쿠폰 받기">쿠폰 받기</button>
+          <button class="btn-secondary" id="retry-btn" aria-label="다시 도전하기">다시 도전하기</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ===== 퀴즈 데이터 풀 (15문항 이상) =====
+    const QUIZ_POOL = [
+      {
+        id: 1,
+        question: "하와이는 미국의 50번째 주이다",
+        answer: true,
+        explanation: "하와이는 1959년 8월 21일 미국의 50번째 주로 편입되었습니다.",
+        category: "세계지리"
+      },
+      {
+        id: 2,
+        question: "사해(Dead Sea)는 해수면보다 낮은 곳에 위치해 있다",
+        answer: true,
+        explanation: "사해는 해수면보다 약 430m 낮은 지구상에서 가장 낮은 육지 지점에 위치합니다.",
+        category: "세계지리"
+      },
+      {
+        id: 3,
+        question: "몰디브는 아프리카 대륙에 속한 나라이다",
+        answer: false,
+        explanation: "몰디브는 인도양에 위치한 아시아 국가입니다. 인도와 스리랑카 남서쪽에 있습니다.",
+        category: "세계지리"
+      },
+      {
+        id: 4,
+        question: "자외선 차단제는 외출 30분 전에 바르는 것이 효과적이다",
+        answer: true,
+        explanation: "자외선 차단제는 피부에 흡수되어 효과를 발휘하기까지 약 15~30분이 필요합니다.",
+        category: "여름건강"
+      },
+      {
+        id: 5,
+        question: "여름철 식중독은 음식을 냉장 보관하면 완전히 예방할 수 있다",
+        answer: false,
+        explanation: "냉장 보관은 세균 번식을 늦출 뿐 완전히 막지는 못합니다. 조리 시 충분한 가열이 필요합니다.",
+        category: "여름건강"
+      },
+      {
+        id: 6,
+        question: "열사병 환자에게는 찬물을 빨리 마시게 해야 한다",
+        answer: false,
+        explanation: "열사병 환자는 의식이 없을 수 있어 억지로 물을 먹이면 위험합니다. 시원한 곳으로 옮기고 몸을 식힌 뒤 119에 신고해야 합니다.",
+        category: "여름건강"
+      },
+      {
+        id: 7,
+        question: "비행기 탑승 시 귀가 먹먹해지는 이유는 기내 기압 변화 때문이다",
+        answer: true,
+        explanation: "이착륙 시 기내 기압이 변하면서 고막 안팎의 압력 차이가 발생해 귀가 먹먹해집니다.",
+        category: "여행상식"
+      },
+      {
+        id: 8,
+        question: "국제선 비행기에는 액체류를 제한 없이 기내에 반입할 수 있다",
+        answer: false,
+        explanation: "국제선 기내 반입 액체류는 개별 용기 100ml 이하, 총 1L 이하의 투명 지퍼백에 담아야 합니다.",
+        category: "여행상식"
+      },
+      {
+        id: 9,
+        question: "여권의 유효기간이 6개월 미만이면 입국이 거부될 수 있는 나라가 있다",
+        answer: true,
+        explanation: "대부분의 국가에서 여권 유효기간이 6개월 이상 남아 있어야 입국을 허가합니다.",
+        category: "여행상식"
+      },
+      {
+        id: 10,
+        question: "해파리에 쏘였을 때 소변을 뿌리면 효과적이다",
+        answer: false,
+        explanation: "소변은 오히려 독침 세포를 자극할 수 있습니다. 바닷물로 씻고 식초를 바르는 것이 올바른 응급처치입니다.",
+        category: "해양지식"
+      },
+      {
+        id: 11,
+        question: "산호초는 동물이 아니라 식물이다",
+        answer: false,
+        explanation: "산호초는 자포동물문에 속하는 동물입니다. 체내에 공생 조류가 살아 식물처럼 보이지만 동물입니다.",
+        category: "해양지식"
+      },
+      {
+        id: 12,
+        question: "바다의 파란색은 하늘이 반사되어 나타나는 것이다",
+        answer: false,
+        explanation: "바닷물은 빨간색 빛을 흡수하고 파란색 빛을 산란시키기 때문에 파랗게 보입니다. 하늘 반사는 부차적 요인입니다.",
+        category: "해양지식"
+      },
+      {
+        id: 13,
+        question: "호텔 체크인 시간 전에 도착하면 짐을 맡길 수 있는 경우가 많다",
+        answer: true,
+        explanation: "대부분의 호텔은 체크인 전후 시간에 수하물 보관 서비스(luggage storage)를 무료로 제공합니다.",
+        category: "휴가꿀팁"
+      },
+      {
+        id: 14,
+        question: "해외여행 시 신용카드 해외결제 수수료는 보통 1% 이내이다",
+        answer: false,
+        explanation: "해외결제 수수료는 국제 브랜드 수수료(약 1%)와 카드사 수수료를 합해 보통 1.5~2.5% 정도 부과됩니다.",
+        category: "휴가꿀팁"
+      },
+      {
+        id: 15,
+        question: "수영장이나 바다에서 수영 직후 귀에 물이 들어갔을 때 면봉을 사용하면 좋다",
+        answer: false,
+        explanation: "면봉은 귀 내부를 손상시킬 수 있습니다. 고개를 기울여 물을 빼거나 드라이어 저온 바람을 사용하는 것이 안전합니다.",
+        category: "여름건강"
+      },
+      {
+        id: 16,
+        question: "태국에서는 왕실을 모욕하면 법적 처벌을 받을 수 있다",
+        answer: true,
+        explanation: "태국은 왕실모독죄(Lèse-majesté)가 형법에 규정되어 있어 왕실 모욕 시 최대 15년 징역에 처해질 수 있습니다.",
+        category: "여행상식"
+      },
+      {
+        id: 17,
+        question: "적도 근처 바다는 항상 수온이 30도 이상이다",
+        answer: false,
+        explanation: "적도 근처 표층 수온은 보통 25~29도 정도이며, 해류와 계절에 따라 변합니다. 항상 30도 이상은 아닙니다.",
+        category: "해양지식"
+      },
+      {
+        id: 18,
+        question: "여름철 탈수 예방을 위해 갈증을 느끼기 전에 수분을 섭취하는 것이 좋다",
+        answer: true,
+        explanation: "갈증을 느낄 때는 이미 체내 수분이 1~2% 부족한 상태이므로, 미리 규칙적으로 수분을 섭취하는 것이 효과적입니다.",
+        category: "여름건강"
+      },
+      {
+        id: 19,
+        question: "여행자 보험은 출국 후에도 가입할 수 있다",
+        answer: false,
+        explanation: "대부분의 여행자 보험은 출국 전에 가입해야 하며, 출국 후에는 가입이 제한되거나 보장이 축소됩니다.",
+        category: "휴가꿀팁"
+      },
+      {
+        id: 20,
+        question: "비행기 안에서는 지상보다 미각이 둔해진다",
+        answer: true,
+        explanation: "기내의 낮은 기압과 건조한 환경 때문에 미각과 후각이 약 30% 둔해져 기내식이 싱겁게 느껴집니다.",
+        category: "여행상식"
+      }
+    ];
+
+    // ===== 리워드 등급 설정 =====
+    const REWARD_TIERS = [
+      { minScore: 9, maxScore: 10, icon: "🏆", title: "여행 마스터", reward: "10% 할인 쿠폰", confetti: true },
+      { minScore: 7, maxScore: 8, icon: "🌴", title: "휴가 고수", reward: "5% 할인 쿠폰", confetti: true },
+      { minScore: 5, maxScore: 6, icon: "🏖️", title: "비치 러버", reward: "3% 할인 쿠폰", confetti: false },
+      { minScore: 0, maxScore: 4, icon: "☀️", title: "썸머 루키", reward: "참여 감사 포인트 100P", confetti: false }
+    ];
+
+    // ===== Timer 클래스 =====
+    class Timer {
+      constructor(duration, onTick, onTimeout) {
+        this.duration = duration || 10000;
+        this.remaining = this.duration;
+        this.startTime = null;
+        this.rafId = null;
+        this.intervalId = null;
+        this.onTick = onTick || null;
+        this.onTimeout = onTimeout || null;
+        this.running = false;
+        this.useRAF = typeof requestAnimationFrame === 'function';
+        this._hiddenTime = null;
+
+        this._handleVisibility = this._handleVisibility.bind(this);
+        document.addEventListener('visibilitychange', this._handleVisibility);
+      }
+
+      start() {
+        if (this.running) return;
+        this.running = true;
+        this.startTime = performance.now();
+
+        if (this.useRAF) {
+          this._tick();
+        } else {
+          this.intervalId = setInterval(() => {
+            this._update();
+          }, 100);
+        }
+      }
+
+      stop() {
+        this.running = false;
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        if (this.intervalId) {
+          clearInterval(this.intervalId);
+          this.intervalId = null;
+        }
+      }
+
+      reset() {
+        this.stop();
+        this.remaining = this.duration;
+        this.startTime = null;
+      }
+
+      getProgress() {
+        return Math.max(0, Math.min(1, this.remaining / this.duration));
+      }
+
+      _tick() {
+        if (!this.running) return;
+        this._update();
+        if (this.running) {
+          this.rafId = requestAnimationFrame(() => this._tick());
+        }
+      }
+
+      _update() {
+        const now = performance.now();
+        const elapsed = now - this.startTime;
+        this.remaining = Math.max(0, this.duration - elapsed);
+
+        const seconds = this.remaining / 1000;
+        const isWarning = seconds <= 3 && seconds > 0;
+
+        if (this.onTick) {
+          this.onTick(this.getProgress(), seconds, isWarning);
+        }
+
+        if (this.remaining <= 0) {
+          this.stop();
+          if (this.onTimeout) {
+            this.onTimeout();
+          }
+        }
+      }
+
+      _handleVisibility() {
+        if (!this.running) return;
+        if (document.hidden) {
+          // Tab hidden: record remaining time and pause RAF/interval
+          const now = performance.now();
+          const elapsed = now - this.startTime;
+          this.remaining = Math.max(0, this.duration - elapsed);
+          this._hiddenTime = now;
+          this.stop();
+          this.running = true; // keep logical running state
+        } else {
+          if (this._hiddenTime !== null) {
+            // Tab visible again: account for time that passed while hidden
+            const hiddenDuration = performance.now() - this._hiddenTime;
+            this.remaining = Math.max(0, this.remaining - hiddenDuration);
+            this._hiddenTime = null;
+            this.running = false;
+
+            if (this.remaining <= 0) {
+              // Time expired while tab was hidden
+              if (this.onTimeout) this.onTimeout();
+            } else {
+              // Resume with corrected remaining time
+              this.duration = this.remaining;
+              this.start();
+            }
+          }
+        }
+      }
+
+      destroy() {
+        this.stop();
+        document.removeEventListener('visibilitychange', this._handleVisibility);
+      }
+    }
+
+    // ===== ConfettiEffect 클래스 =====
+    class ConfettiEffect {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas ? canvas.getContext('2d') : null;
+        this.particles = [];
+        this.rafId = null;
+        this.running = false;
+        this.colors = ['#c8102e', '#0077b6', '#00b4d8', '#ff6f00', '#2e7d32', '#7b1fa2', '#f9a825'];
+      }
+
+      start(duration) {
+        if (!this.canvas || !this.ctx) return;
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        this._resize();
+        this.running = true;
+        this.particles = [];
+
+        for (let i = 0; i < 80; i++) {
+          this.particles.push(this.createParticle());
+        }
+
+        this.animate();
+
+        setTimeout(() => this.stop(), duration || 3000);
+      }
+
+      createParticle() {
+        return {
+          x: Math.random() * this.canvas.width,
+          y: Math.random() * this.canvas.height * -1,
+          size: Math.random() * 8 + 4,
+          color: this.colors[Math.floor(Math.random() * this.colors.length)],
+          vx: (Math.random() - 0.5) * 4,
+          vy: Math.random() * 3 + 2,
+          rotation: Math.random() * 360,
+          rotationSpeed: (Math.random() - 0.5) * 10,
+          gravity: 0.1
+        };
+      }
+
+      animate() {
+        if (!this.running) return;
+
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+        this.particles.forEach(p => {
+          p.vy += p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rotation += p.rotationSpeed;
+
+          this.ctx.save();
+          this.ctx.translate(p.x, p.y);
+          this.ctx.rotate((p.rotation * Math.PI) / 180);
+          this.ctx.fillStyle = p.color;
+          this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          this.ctx.restore();
+        });
+
+        this.particles = this.particles.filter(p => p.y < this.canvas.height + 20);
+
+        if (this.particles.length > 0 && this.running) {
+          this.rafId = requestAnimationFrame(() => this.animate());
+        } else {
+          this.stop();
+        }
+      }
+
+      stop() {
+        this.running = false;
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        if (this.ctx) {
+          this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        }
+        this.particles = [];
+      }
+
+      _resize() {
+        if (!this.canvas) return;
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = rect.width;
+        this.canvas.height = rect.height;
+      }
+    }
+
+    // ===== QuizApp 클래스 =====
+    class QuizApp {
+      constructor() {
+        // State
+        this.state = 'intro';
+        this.currentQuestions = [];
+        this.currentIndex = 0;
+        this.score = 0;
+        this.isAnswerLocked = false;
+
+        // DOM references
+        this.screens = {
+          intro: document.getElementById('intro-screen'),
+          quiz: document.getElementById('quiz-screen'),
+          result: document.getElementById('result-screen')
+        };
+        this.startBtn = document.getElementById('start-btn');
+        this.btnO = document.querySelector('.btn-o');
+        this.btnX = document.querySelector('.btn-x');
+        this.retryBtn = document.getElementById('retry-btn');
+        this.couponBtn = document.getElementById('coupon-btn');
+
+        this.progressEl = document.querySelector('.progress');
+        this.scoreEl = document.querySelector('.score-display');
+        this.timerFill = document.querySelector('.timer-fill');
+        this.timerBar = document.querySelector('.timer-bar');
+        this.questionText = document.querySelector('.question-text');
+        this.feedbackArea = document.querySelector('.feedback-area');
+        this.feedbackResult = document.querySelector('.feedback-result');
+        this.feedbackExplanation = document.querySelector('.feedback-explanation');
+
+        this.resultScore = document.querySelector('.result-score');
+        this.tierIcon = document.querySelector('.tier-icon');
+        this.tierTitle = document.querySelector('.tier-title');
+        this.tierReward = document.querySelector('.tier-reward');
+
+        this.confettiCanvas = document.getElementById('confetti-canvas');
+        this.confetti = new ConfettiEffect(this.confettiCanvas);
+
+        // Timer
+        this.timer = new Timer(
+          10000,
+          (progress, seconds, isWarning) => this._onTimerTick(progress, seconds, isWarning),
+          () => this.handleTimeout()
+        );
+
+        this._feedbackTimeout = null;
+      }
+
+      // ===== Game Flow =====
+      startGame() {
+        if (this.state === 'playing') return;
+        this.score = 0;
+        this.currentIndex = 0;
+        this.isAnswerLocked = false;
+        this.currentQuestions = this.shuffleAndPick(10);
+        this.state = 'playing';
+        this.switchScreen('quiz-screen');
+        this.showQuestion();
+      }
+
+      shuffleAndPick(n) {
+        const pool = QUIZ_POOL.slice();
+        const count = Math.min(n, pool.length);
+
+        // Fisher-Yates shuffle
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        return pool.slice(0, count);
+      }
+
+      showQuestion() {
+        const question = this.currentQuestions[this.currentIndex];
+        if (!question) return;
+
+        // Update UI
+        this.questionText.textContent = question.question;
+        this.progressEl.textContent = `${this.currentIndex + 1} / ${this.currentQuestions.length}`;
+        this.scoreEl.textContent = `✅ ${this.score}`;
+
+        // Enable buttons
+        this.btnO.disabled = false;
+        this.btnX.disabled = false;
+        this.isAnswerLocked = false;
+
+        // Hide feedback
+        this.feedbackArea.classList.remove('visible', 'correct', 'incorrect');
+        this.feedbackResult.textContent = '';
+        this.feedbackExplanation.textContent = '';
+
+        // Timer
+        this.timerFill.classList.remove('warning', 'danger');
+        this.timerFill.style.width = '100%';
+        this.timer.reset();
+        this.timer.start();
+
+        // Update timer bar aria
+        this.timerBar.setAttribute('aria-valuenow', '10');
+      }
+
+      handleAnswer(answer) {
+        if (this.isAnswerLocked) return;
+        if (this.state !== 'playing') return;
+
+        this.isAnswerLocked = true;
+        this.timer.stop();
+
+        // Disable buttons
+        this.btnO.disabled = true;
+        this.btnX.disabled = true;
+
+        const question = this.currentQuestions[this.currentIndex];
+        const isCorrect = answer === question.answer;
+
+        if (isCorrect) {
+          this.score++;
+          this.scoreEl.textContent = `✅ ${this.score}`;
+        }
+
+        this.showFeedback(isCorrect, question);
+      }
+
+      handleTimeout() {
+        if (this.isAnswerLocked) return;
+
+        this.isAnswerLocked = true;
+        this.btnO.disabled = true;
+        this.btnX.disabled = true;
+
+        const question = this.currentQuestions[this.currentIndex];
+        // Show timeout feedback (treated as incorrect)
+        this.state = 'feedback';
+        this.feedbackArea.classList.remove('correct');
+        this.feedbackArea.classList.add('incorrect', 'visible');
+        this.feedbackResult.textContent = '❌ 시간 초과';
+        this.feedbackExplanation.textContent = question.explanation || '';
+
+        this._feedbackTimeout = setTimeout(() => {
+          this.nextQuestion();
+        }, 1500);
+      }
+
+      showFeedback(isCorrect, question) {
+        this.state = 'feedback';
+
+        this.feedbackArea.classList.remove('correct', 'incorrect');
+        if (isCorrect) {
+          this.feedbackArea.classList.add('correct', 'visible');
+          this.feedbackResult.textContent = '✅ 정답!';
+        } else {
+          this.feedbackArea.classList.add('incorrect', 'visible');
+          this.feedbackResult.textContent = '❌ 오답!';
+        }
+
+        this.feedbackExplanation.textContent = question.explanation || '';
+
+        // Auto-advance after 1.5 seconds
+        this._feedbackTimeout = setTimeout(() => {
+          this.nextQuestion();
+        }, 1500);
+      }
+
+      nextQuestion() {
+        this.currentIndex++;
+
+        if (this.currentIndex >= this.currentQuestions.length) {
+          this.showResult();
+        } else {
+          this.state = 'playing';
+          this.showQuestion();
+        }
+      }
+
+      showResult() {
+        this.state = 'result';
+        this.timer.stop();
+
+        const tier = this.getRewardTier(this.score);
+
+        this.resultScore.textContent = `${this.score} / ${this.currentQuestions.length}`;
+        this.tierIcon.textContent = tier.icon;
+        this.tierTitle.textContent = tier.title;
+        this.tierReward.textContent = tier.reward;
+
+        this.switchScreen('result-screen');
+
+        if (tier.confetti) {
+          this.confetti.start(3000);
+        }
+      }
+
+      getRewardTier(score) {
+        for (const tier of REWARD_TIERS) {
+          if (score >= tier.minScore && score <= tier.maxScore) {
+            return tier;
+          }
+        }
+        // Fallback to lowest tier
+        return REWARD_TIERS[REWARD_TIERS.length - 1];
+      }
+
+      resetGame() {
+        // Clear any pending feedback timeout
+        if (this._feedbackTimeout) {
+          clearTimeout(this._feedbackTimeout);
+          this._feedbackTimeout = null;
+        }
+
+        this.score = 0;
+        this.currentIndex = 0;
+        this.isAnswerLocked = false;
+        this.currentQuestions = this.shuffleAndPick(10);
+        this.confetti.stop();
+        this.state = 'playing';
+        this.switchScreen('quiz-screen');
+        this.showQuestion();
+      }
+
+      switchScreen(screenId) {
+        const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // Find current active screen
+        const currentScreen = document.querySelector('.screen.active');
+        const targetScreen = document.getElementById(screenId);
+
+        if (!targetScreen) return;
+        if (currentScreen === targetScreen) return;
+
+        if (reducedMotion) {
+          // Instant switch
+          if (currentScreen) {
+            currentScreen.classList.remove('active');
+          }
+          targetScreen.classList.add('active');
+        } else {
+          // Fade transition
+          if (currentScreen) {
+            currentScreen.classList.add('fade-out');
+            setTimeout(() => {
+              currentScreen.classList.remove('active', 'fade-out');
+              targetScreen.classList.add('active');
+            }, 300);
+          } else {
+            targetScreen.classList.add('active');
+          }
+        }
+      }
+
+      // ===== Timer UI Callback =====
+      _onTimerTick(progress, seconds, isWarning) {
+        this.timerFill.style.width = `${progress * 100}%`;
+        this.timerBar.setAttribute('aria-valuenow', Math.ceil(seconds).toString());
+
+        this.timerFill.classList.remove('warning', 'danger');
+        if (isWarning) {
+          if (seconds <= 1.5) {
+            this.timerFill.classList.add('danger');
+          } else {
+            this.timerFill.classList.add('warning');
+          }
+        }
+      }
+    }
+
+    // ===== 초기화 =====
+    let app;
+
+    document.addEventListener('DOMContentLoaded', function() {
+      app = new QuizApp();
+
+      // Start button
+      app.startBtn.addEventListener('click', function() {
+        app.startGame();
+      });
+
+      // O button
+      app.btnO.addEventListener('click', function() {
+        app.handleAnswer(true);
+      });
+
+      // X button
+      app.btnX.addEventListener('click', function() {
+        app.handleAnswer(false);
+      });
+
+      // Retry button
+      app.retryBtn.addEventListener('click', function() {
+        app.resetGame();
+      });
+
+      // Coupon button (placeholder)
+      app.couponBtn.addEventListener('click', function() {
+        alert('쿠폰이 발급되었습니다! 마이페이지에서 확인해주세요. 🎉');
+      });
+    });
+  </script>
+</body>
+</html>
